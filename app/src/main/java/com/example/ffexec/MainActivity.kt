@@ -35,10 +35,13 @@ fun SmokeTestScreen() {
     val context = LocalContext.current
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("FFmpeg .so smoke test", style = MaterialTheme.typography.titleMedium)
+
         Button(
             enabled = !running,
             onClick = {
@@ -55,6 +58,7 @@ fun SmokeTestScreen() {
         ) {
             Text(if (running) "运行中" else "运行 -version 测试")
         }
+
         Text(logText, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -62,29 +66,17 @@ fun SmokeTestScreen() {
 private fun runSmokeTest(context: Context): String {
     val sb = StringBuilder()
     try {
-        val src = File(context.applicationInfo.nativeLibraryDir, "libffmpeg_exec.so")
-        val srcInfo = "src exists=${src.exists()} canExec=${src.canExecute()} path=${src.absolutePath}"
-        sb.appendLine(srcInfo)
-        Log.d("FF", srcInfo)
+        val exe = File(context.applicationInfo.nativeLibraryDir, "libffmpeg_exec.so")
 
-        if (!src.exists()) {
+        val info = "exe exists=${exe.exists()} canExec=${exe.canExecute()} path=${exe.absolutePath}"
+        sb.appendLine(info)
+        Log.d("FF", info)
+
+        if (!exe.exists()) {
             return sb.toString()
         }
 
-        val dst = File(context.filesDir, "ffmpeg_exec")
-        if (!dst.exists() || dst.length() != src.length()) {
-            src.inputStream().use { input ->
-                dst.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-        }
-        dst.setExecutable(true)
-        val dstInfo = "dst exists=${dst.exists()} canExec=${dst.canExecute()} path=${dst.absolutePath}"
-        sb.appendLine(dstInfo)
-        Log.d("FF", dstInfo)
-
-        val process = ProcessBuilder(dst.absolutePath, "-version")
+        val process = ProcessBuilder(exe.absolutePath, "-version")
             .redirectErrorStream(true)
             .start()
 
@@ -92,12 +84,14 @@ private fun runSmokeTest(context: Context): String {
         val exit = process.waitFor()
 
         sb.appendLine("exit=$exit")
-        sb.appendLine(output.take(2000))
-        Log.d("FF_OUT", output)
+        sb.appendLine(output.take(3000))
+
         Log.d("FF", "exit=$exit")
+        Log.d("FF_OUT", output)
     } catch (e: Exception) {
-        sb.appendLine("ERROR: ${e.message}")
-        Log.e("FF", "ERROR", e)
+        val err = "ERROR: ${e.message}"
+        sb.appendLine(err)
+        Log.e("FF", err, e)
     }
     return sb.toString()
 }
